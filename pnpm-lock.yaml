@@ -87,10 +87,10 @@ importers:
 
   apps/demo:
     dependencies:
-      '@notifai/sdk':
+      '@pendlume/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@notifai/ui':
+      '@pendlume/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       react:
@@ -121,7 +121,7 @@ importers:
 
   packages/ui:
     dependencies:
-      '@notifai/sdk':
+      '@pendlume/sdk':
         specifier: workspace:*
         version: link:../sdk
     devDependencies:

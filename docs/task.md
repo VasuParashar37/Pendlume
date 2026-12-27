@@ -1,4 +1,4 @@
-You are working on my existing project: NotifAI.
+You are working on my existing project: Pendlume.
 
 PHASES 1–6 ARE COMPLETE AND VERIFIED.
 
@@ -19,13 +19,13 @@ IMPORTANT:
 CURRENT PROJECT
 ==================================================
 
-NotifAI is a multi-tenant notification infrastructure platform.
+Pendlume is a multi-tenant notification infrastructure platform.
 
 Current architecture:
 
 Client App
     ↓
-NotifAI API
+Pendlume API
     ↓
 PostgreSQL
     ├── Redis Pub/Sub → SSE
@@ -97,7 +97,7 @@ That server API key MUST NOT be exposed to a browser.
 PHASE 7 GOAL
 ==================================================
 
-Turn NotifAI into a usable React client product.
+Turn Pendlume into a usable React client product.
 
 Build:
 
@@ -118,7 +118,7 @@ requests short-lived user token
     ↓
 returns token to customer's frontend
     ↓
-NotifAI React SDK
+Pendlume React SDK
     ↓
 SSE + inbox APIs
     ↓
@@ -345,19 +345,19 @@ Do not over-engineer it.
 
 Suggested API:
 
-createNotifAIClient({
+createPendlumeClient({
   token,
   baseUrl
 })
 
 or:
 
-<NotifAIProvider
+<PendlumeProvider
   token={token}
   baseUrl="..."
 >
   ...
-</NotifAIProvider>
+</PendlumeProvider>
 
 Choose the approach that best fits the existing monorepo.
 
@@ -693,11 +693,11 @@ For example:
 
 Server-side:
 
-NOTIFAI_SERVER_API_KEY=...
+PENDLUME_SERVER_API_KEY=...
 
 Browser-safe:
 
-NOTIFAI_BROWSER_TOKEN=...
+PENDLUME_BROWSER_TOKEN=...
 
 But preferably obtain the token dynamically through the demo backend rather than hardcoding it into the frontend.
 
@@ -887,9 +887,9 @@ browser token
 
 React:
 
-<NotifAIProvider token={token}>
+<PendlumeProvider token={token}>
   <NotificationBell />
-</NotifAIProvider>
+</PendlumeProvider>
 
 Do not document real secrets.
 

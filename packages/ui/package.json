@@ -1,16 +1,16 @@
 {
-  "name": "@notifai/ui",
+  "name": "@pendlume/ui",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json && cp src/style.css dist/style.css",
+    "build": "tsc -p tsconfig.json && node -e \"require('node:fs').copyFileSync('src/style.css','dist/style.css')\"",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@notifai/sdk": "workspace:*"
+    "@pendlume/sdk": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.0.0"

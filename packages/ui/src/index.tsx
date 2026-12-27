@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNotifications, type Notification } from '@notifai/sdk';
+import { useNotifications, type Notification } from '@pendlume/sdk';
 import './style.css';
 
 function relativeTime(value: string) {
@@ -58,44 +58,49 @@ export function NotificationBell() {
     if (url) window.location.assign(url);
   };
   return (
-    <div className="notifai-root" ref={root}>
+    <div className="pendlume-root" ref={root}>
       <button
-        className="notifai-bell"
+        className="pendlume-bell"
         aria-label={`Notifications, ${unreadCount} unread`}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
         <span aria-hidden="true">🔔</span>
         {unreadCount > 0 && (
-          <span className="notifai-badge">
+          <span className="pendlume-badge">
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </button>
       {open && (
-        <section className="notifai-panel" aria-label="Notifications">
+        <section className="pendlume-panel" aria-label="Notifications">
           <header>
             <strong>Notifications</strong>
             <span>{unreadCount} unread</span>
           </header>
-          {loading && <p className="notifai-message">Loading notifications…</p>}
+          {loading && (
+            <p className="pendlume-message">Loading notifications…</p>
+          )}
           {error && (
-            <p className="notifai-message notifai-error" role="alert">
+            <p className="pendlume-message pendlume-error" role="alert">
               {error}
             </p>
           )}
           {!loading && notifications.length === 0 && (
-            <p className="notifai-message">No notifications yet.</p>
+            <p className="pendlume-message">No notifications yet.</p>
           )}
-          <ul className="notifai-list">
+          <ul className="pendlume-list">
             {notifications.map((item) => (
-              <li className={item.readAt ? '' : 'notifai-unread'} key={item.id}>
+              <li
+                className={item.readAt ? '' : 'pendlume-unread'}
+                key={item.id}
+              >
                 <button
-                  className="notifai-item"
+                  className="pendlume-item"
                   onClick={() => void openNotification(item)}
                 >
-                  <span className="notifai-dot" aria-hidden="true" />
-                  <span className="notifai-item-body">
+                  <span className="pendlume-dot" aria-hidden="true" />
+                  <span className="pendlume-item-body">
                     <strong>{item.title}</strong>
                     <small>{item.body}</small>
                     <em>
@@ -104,7 +109,7 @@ export function NotificationBell() {
                     </em>
                   </span>
                 </button>
-                <div className="notifai-actions">
+                <div className="pendlume-actions">
                   <button
                     onClick={() =>
                       void (item.readAt
@@ -120,13 +125,13 @@ export function NotificationBell() {
             ))}
           </ul>
           {nextCursor && (
-            <button className="notifai-footer" onClick={() => void loadMore()}>
+            <button className="pendlume-footer" onClick={() => void loadMore()}>
               Load more
             </button>
           )}
           {unreadCount > 0 && (
             <button
-              className="notifai-footer"
+              className="pendlume-footer"
               onClick={() => void markAllAsRead()}
             >
               Mark all as read

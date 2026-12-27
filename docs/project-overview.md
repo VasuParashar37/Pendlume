@@ -1,8 +1,8 @@
-# NotifAI — Project Overview
+# Pendlume — Project Overview
 
-NotifAI is a notification infrastructure backend that applications can use to create notifications, maintain user inboxes, stream realtime updates, and process email delivery asynchronously. It supports multiple tenants, allowing each application or organization to manage its own users and notifications.
+Pendlume is a notification infrastructure backend that applications can use to create notifications, maintain user inboxes, stream realtime updates, and process email delivery asynchronously. It supports multiple tenants, allowing each application or organization to manage its own users and notifications.
 
-The project is built as a TypeScript modular monolith with separate API and worker processes. The current repository contains the backend; an embeddable inbox interface and browser SDK are future integration work. Despite the project name, no AI-powered functionality is currently implemented.
+The TypeScript workspace includes a Fastify API, a separate email worker, a React SDK, a notification bell and a Vite demo. See the [local setup](../README.md) to run them together.
 
 ## Current capabilities
 
@@ -87,7 +87,7 @@ The main data models are `Tenant`, `ApiKey`, `User`, `Notification`, `Delivery`,
 | `/v1/deliveries/:id`                               | Inspect a delivery's status                                                  |
 | `/v1/preferences`                                  | Manage channel/category rules, DND, and digest settings                      |
 
-Application routes require `Authorization: Bearer <server-api-key>` and enforce tenant ownership. The current tenant and API key provisioning routes do not have authentication guards, so access control for those routes remains necessary before public deployment. Server keys belong in backend integrations; browser-scoped authentication is not implemented yet.
+Provisioning requires a setup secret. Server keys authorize tenant operations. Signed 15-minute browser tokens grant inbox access for one user, including SSE and inbox actions.
 
 ## Local development
 
@@ -113,6 +113,6 @@ Available verification commands are `corepack pnpm lint`, `corepack pnpm typeche
 
 ## Implementation boundaries
 
-The implemented backend covers tenants, notifications, inbox operations, realtime delivery, mock email processing, and preference controls. Production email providers, a frontend inbox, browser SDK authentication, digest execution, and deferred sending after DND remain future work. Push and SMS channel values exist in the schema, but their delivery integrations are not implemented. Stored in-app preferences currently do not remove notifications from the inbox or realtime flow.
+The implemented backend covers tenants, notifications, inbox operations, realtime delivery, mock email processing, and preference controls. Production email providers, digest execution, and deferred sending after DND remain future work. Push and SMS channel values exist in the schema, but their delivery integrations are not implemented. Stored in-app preferences currently do not remove notifications from the inbox or realtime flow.
 
 See the [README](../README.md) for endpoint details and development phases, and the [architecture notes](architecture.md) for additional implementation context.

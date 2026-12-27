@@ -22,7 +22,9 @@ export const adminRoutes =
   async (app) => {
     const requireAdmin = async (request: import('fastify').FastifyRequest) => {
       const expected = process.env.ADMIN_SETUP_SECRET;
-      const supplied = request.headers['x-notifai-admin-secret'];
+      const supplied =
+        request.headers['x-pendlume-admin-secret'] ??
+        request.headers['x-notifai-admin-secret'];
       if (
         !expected ||
         Buffer.byteLength(expected) < 32 ||

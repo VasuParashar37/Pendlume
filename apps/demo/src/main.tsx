@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { NotifAIProvider, useNotifications } from '@notifai/sdk';
-import { NotificationBell } from '@notifai/ui';
+import { PendlumeProvider, useNotifications } from '@pendlume/sdk';
+import { NotificationBell } from '@pendlume/ui';
 import { useEffect, useState } from 'react';
 import './style.css';
 
@@ -20,7 +20,7 @@ function Demo() {
     <main>
       <nav>
         <div className="brand">
-          <span>✦</span> NotifAI
+          <span>✦</span> Pendlume
         </div>
         <NotificationBell />
       </nav>
@@ -106,13 +106,13 @@ function App() {
   if (!token)
     return (
       <main>
-        <p>Connecting to NotifAI…</p>
+        <p>Connecting to Pendlume…</p>
       </main>
     );
   return (
-    <NotifAIProvider token={token}>
+    <PendlumeProvider token={token}>
       <Demo />
-    </NotifAIProvider>
+    </PendlumeProvider>
   );
 }
 createRoot(document.getElementById('root')!).render(

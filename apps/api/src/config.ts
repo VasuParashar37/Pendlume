@@ -10,7 +10,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   REDIS_URL: z.string().url().default('redis://localhost:6379'),
   EMAIL_PROVIDER: z.enum(['mock']).default('mock'),
-  EMAIL_FROM: z.string().email().default('notifications@notifai.local'),
+  EMAIL_FROM: z.string().email().default('notifications@pendlume.local'),
 });
 
 export const config = envSchema.parse(process.env);

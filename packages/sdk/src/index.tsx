@@ -26,7 +26,7 @@ type Event = {
   data?: { notification?: Notification };
 };
 
-export class NotifAIError extends Error {
+export class PendlumeError extends Error {
   constructor(
     message: string,
     readonly status: number,
@@ -35,7 +35,7 @@ export class NotifAIError extends Error {
   }
 }
 
-export function createNotifAIClient({
+export function createPendlumeClient({
   token,
   baseUrl = '',
 }: {
@@ -56,7 +56,7 @@ export function createNotifAIClient({
       },
     });
     if (!response.ok)
-      throw new NotifAIError(
+      throw new PendlumeError(
         response.status === 401
           ? 'Browser token expired or invalid'
           : `Request failed (${response.status})`,
@@ -116,7 +116,7 @@ type State = {
 };
 const Context = createContext<State | null>(null);
 
-export function NotifAIProvider({
+export function PendlumeProvider({
   token,
   baseUrl = '',
   children,
@@ -126,7 +126,7 @@ export function NotifAIProvider({
   children: ReactNode;
 }) {
   const client = useMemo(
-    () => createNotifAIClient({ token, baseUrl }),
+    () => createPendlumeClient({ token, baseUrl }),
     [token, baseUrl],
   );
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -257,7 +257,7 @@ export function NotifAIProvider({
       try {
         const response = await client.stream(controller.signal);
         if (response.status === 401)
-          throw new NotifAIError('Browser token expired or invalid', 401);
+          throw new PendlumeError('Browser token expired or invalid', 401);
         if (!response.ok || !response.body)
           throw new Error(`Stream failed (${response.status})`);
         if (!active) return;
@@ -333,7 +333,7 @@ export function NotifAIProvider({
         }
       } catch (cause) {
         if (!active || controller?.signal.aborted) return;
-        if (cause instanceof NotifAIError && cause.status === 401) {
+        if (cause instanceof PendlumeError && cause.status === 401) {
           setError(cause.message);
           setConnection('ERROR');
           return;
@@ -380,6 +380,6 @@ export function NotifAIProvider({
 export function useNotifications(): State {
   const state = useContext(Context);
   if (!state)
-    throw new Error('useNotifications must be used inside NotifAIProvider');
+    throw new Error('useNotifications must be used inside PendlumeProvider');
   return state;
 }
