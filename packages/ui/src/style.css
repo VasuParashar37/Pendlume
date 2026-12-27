@@ -1,0 +1,138 @@
+.notifai-root {
+  position: relative;
+  font-family: Inter, system-ui, sans-serif;
+  color: #17233b;
+}
+.notifai-bell {
+  border: 1px solid #dce4ef;
+  background: #fff;
+  border-radius: 16px;
+  min-width: 52px;
+  height: 52px;
+  font-size: 23px;
+  cursor: pointer;
+  box-shadow: 0 6px 24px #15254b14;
+}
+.notifai-bell:hover {
+  background: #f6f9ff;
+}
+.notifai-badge {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  background: #dc3554;
+  color: white;
+  border: 2px solid white;
+  border-radius: 999px;
+  min-width: 18px;
+  padding: 2px 5px;
+  font: 700 11px system-ui;
+}
+.notifai-panel {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  top: 62px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: 520px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #e1e7f0;
+  border-radius: 18px;
+  box-shadow: 0 20px 55px #15254b26;
+}
+.notifai-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px;
+  border-bottom: 1px solid #edf1f6;
+}
+.notifai-panel header span {
+  font-size: 12px;
+  color: #687892;
+}
+.notifai-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.notifai-list li {
+  padding: 13px 17px;
+  border-bottom: 1px solid #edf1f6;
+}
+.notifai-list li.notifai-unread {
+  background: #f4f8ff;
+}
+.notifai-item {
+  display: flex;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+}
+.notifai-dot {
+  width: 8px;
+  height: 8px;
+  background: #3974e8;
+  border-radius: 50%;
+  flex: none;
+  margin-top: 6px;
+  opacity: 0;
+}
+.notifai-unread .notifai-dot {
+  opacity: 1;
+}
+.notifai-item-body {
+  display: grid;
+  gap: 4px;
+}
+.notifai-item-body strong {
+  font-size: 14px;
+}
+.notifai-item-body small {
+  font-size: 13px;
+  color: #526179;
+  line-height: 1.4;
+}
+.notifai-item-body em {
+  font-size: 11px;
+  color: #8490a3;
+  font-style: normal;
+}
+.notifai-actions {
+  display: flex;
+  gap: 15px;
+  padding: 9px 0 0 18px;
+}
+.notifai-actions button,
+.notifai-footer {
+  border: 0;
+  background: transparent;
+  color: #3567c9;
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px;
+}
+.notifai-footer {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  border-top: 1px solid #edf1f6;
+  font-weight: 600;
+  font-size: 13px;
+}
+.notifai-message {
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: #66768e;
+  font-size: 13px;
+}
+.notifai-error {
+  color: #b32545;
+}

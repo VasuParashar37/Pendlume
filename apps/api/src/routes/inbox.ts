@@ -16,6 +16,16 @@ const userQuery = z.object({ userId: z.string().uuid() });
 const notificationParams = z.object({ id: z.string().uuid() });
 const readAllBody = z.object({ userId: z.string().uuid() }).strict();
 
+function scopedUserId(
+  request: FastifyRequest,
+  supplied: string | undefined,
+): string | null {
+  const browserUserId = request.browserIdentity?.userId;
+  if (browserUserId)
+    return supplied && supplied !== browserUserId ? null : browserUserId;
+  return supplied ?? null;
+}
+
 async function userBelongsToTenant(
   prisma: PrismaClient,
   userId: string,
@@ -33,13 +43,17 @@ export const inboxRoutes =
   async (app) => {
     app.get(
       '/v1/inbox/stream',
-      { preHandler: app.authenticate },
+      { preHandler: app.authenticateInbox },
       async (request, reply) => {
-        const parsed = userQuery.safeParse(request.query);
+        const parsed = userQuery.partial().safeParse(request.query);
         if (!parsed.success)
           return reply.code(400).send({ error: 'Invalid request' });
         const tenantId = request.tenant.id;
-        const userId = parsed.data.userId;
+        const userId = scopedUserId(request, parsed.data.userId);
+        if (!userId)
+          return reply
+            .code(request.browserIdentity ? 403 : 400)
+            .send({ error: 'Invalid user' });
         if (!(await userBelongsToTenant(prisma, userId, tenantId)))
           return reply.code(404).send({ error: 'User not found' });
 
@@ -72,6 +86,7 @@ export const inboxRoutes =
           if (cleaned) return;
           cleaned = true;
           clearInterval(heartbeat);
+          if (expiryTimer) clearTimeout(expiryTimer);
           unsubscribe();
         };
         const heartbeat = setInterval(() => {
@@ -80,7 +95,14 @@ export const inboxRoutes =
             reply.raw.destroy();
           }
         }, 20_000);
+        const expiryTimer = request.browserIdentity
+          ? setTimeout(
+              () => reply.raw.end(),
+              Math.max(0, request.browserIdentity.exp * 1000 - Date.now()),
+            )
+          : null;
         heartbeat.unref();
+        expiryTimer?.unref();
         reply.raw.once('close', cleanup);
         reply.raw.once('error', cleanup);
         request.raw.once('aborted', cleanup);
@@ -89,19 +111,26 @@ export const inboxRoutes =
 
     app.get(
       '/v1/inbox',
-      { preHandler: app.authenticate },
+      { preHandler: app.authenticateInbox },
       async (request, reply) => {
-        const parsed = inboxQuery.safeParse(request.query);
+        const parsed = inboxQuery
+          .partial({ userId: true })
+          .safeParse(request.query);
         if (!parsed.success) {
           return reply.code(400).send({ error: 'Invalid request' });
         }
         const {
-          userId,
+          userId: suppliedUserId,
           cursor: cursorValue,
           limit,
           status,
           category,
         } = parsed.data;
+        const userId = scopedUserId(request, suppliedUserId);
+        if (!userId)
+          return reply
+            .code(request.browserIdentity ? 403 : 400)
+            .send({ error: 'Invalid user' });
         const tenantId = request.tenant.id;
         if (!(await userBelongsToTenant(prisma, userId, tenantId))) {
           return reply.code(404).send({ error: 'User not found' });
@@ -145,22 +174,25 @@ export const inboxRoutes =
 
     app.get(
       '/v1/inbox/unread-count',
-      { preHandler: app.authenticate },
+      { preHandler: app.authenticateInbox },
       async (request, reply) => {
-        const parsed = userQuery.safeParse(request.query);
+        const parsed = userQuery.partial().safeParse(request.query);
         if (!parsed.success) {
           return reply.code(400).send({ error: 'Invalid request' });
         }
         const tenantId = request.tenant.id;
-        if (
-          !(await userBelongsToTenant(prisma, parsed.data.userId, tenantId))
-        ) {
+        const userId = scopedUserId(request, parsed.data.userId);
+        if (!userId)
+          return reply
+            .code(request.browserIdentity ? 403 : 400)
+            .send({ error: 'Invalid user' });
+        if (!(await userBelongsToTenant(prisma, userId, tenantId))) {
           return reply.code(404).send({ error: 'User not found' });
         }
         const count = await prisma.notification.count({
           where: {
             tenantId,
-            userId: parsed.data.userId,
+            userId,
             readAt: null,
             archivedAt: null,
           },
@@ -171,22 +203,25 @@ export const inboxRoutes =
 
     app.post(
       '/v1/inbox/read-all',
-      { preHandler: app.authenticate },
+      { preHandler: app.authenticateInbox },
       async (request, reply) => {
-        const parsed = readAllBody.safeParse(request.body);
+        const parsed = readAllBody.partial().safeParse(request.body ?? {});
         if (!parsed.success) {
           return reply.code(400).send({ error: 'Invalid request' });
         }
         const tenantId = request.tenant.id;
-        if (
-          !(await userBelongsToTenant(prisma, parsed.data.userId, tenantId))
-        ) {
+        const userId = scopedUserId(request, parsed.data.userId);
+        if (!userId)
+          return reply
+            .code(request.browserIdentity ? 403 : 400)
+            .send({ error: 'Invalid user' });
+        if (!(await userBelongsToTenant(prisma, userId, tenantId))) {
           return reply.code(404).send({ error: 'User not found' });
         }
         const result = await prisma.notification.updateMany({
           where: {
             tenantId,
-            userId: parsed.data.userId,
+            userId,
             readAt: null,
             archivedAt: null,
           },
@@ -197,7 +232,7 @@ export const inboxRoutes =
           {
             type: 'notification.read_all',
             tenantId,
-            userId: parsed.data.userId,
+            userId,
             timestamp: new Date().toISOString(),
             data: { updatedCount: result.count },
           },
@@ -221,14 +256,26 @@ export const inboxRoutes =
         return reply.code(400).send({ error: 'Invalid request' });
       }
       const result = await prisma.notification.updateMany({
-        where: { id: parsed.data.id, tenantId: request.tenant.id },
+        where: {
+          id: parsed.data.id,
+          tenantId: request.tenant.id,
+          ...(request.browserIdentity
+            ? { userId: request.browserIdentity.userId }
+            : {}),
+        },
         data,
       });
       if (result.count === 0) {
         return reply.code(404).send({ error: 'Notification not found' });
       }
       const notification = await prisma.notification.findFirst({
-        where: { id: parsed.data.id, tenantId: request.tenant.id },
+        where: {
+          id: parsed.data.id,
+          tenantId: request.tenant.id,
+          ...(request.browserIdentity
+            ? { userId: request.browserIdentity.userId }
+            : {}),
+        },
       });
       if (!notification)
         return reply.code(404).send({ error: 'Notification not found' });
@@ -248,7 +295,7 @@ export const inboxRoutes =
 
     app.patch(
       '/v1/inbox/:id/read',
-      { preHandler: app.authenticate },
+      { preHandler: app.authenticateInbox },
       (request, reply) =>
         updateNotification(
           request,
@@ -259,7 +306,7 @@ export const inboxRoutes =
     );
     app.patch(
       '/v1/inbox/:id/unread',
-      { preHandler: app.authenticate },
+      { preHandler: app.authenticateInbox },
       (request, reply) =>
         updateNotification(
           request,
@@ -270,7 +317,7 @@ export const inboxRoutes =
     );
     app.patch(
       '/v1/inbox/:id/archive',
-      { preHandler: app.authenticate },
+      { preHandler: app.authenticateInbox },
       (request, reply) =>
         updateNotification(
           request,

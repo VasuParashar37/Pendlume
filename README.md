@@ -2,6 +2,37 @@
 
 A notification infrastructure platform for applications. NotifAI provides a tenant-scoped API and an embeddable user inbox, built incrementally as a TypeScript modular monolith.
 
+## Phase 7 browser SDK and demo
+
+Browser clients use a signed 15-minute user token. A customer backend keeps its server API key private, calls `POST /v1/auth/user-token` with `{ "userId": "<NotifAI user UUID>" }`, and passes only the returned `token` to React. The API derives tenant and user from that token for inbox reads, inbox actions, and SSE. Server keys continue to work on existing routes. Browser tokens cannot create notifications or manage deliveries, tenants, or keys.
+
+```tsx
+import { NotifAIProvider } from '@notifai/sdk';
+import { NotificationBell } from '@notifai/ui';
+
+<NotifAIProvider token={token} baseUrl="https://your-notifai-api.example">
+  <NotificationBell />
+</NotifAIProvider>;
+```
+
+`useNotifications()` exposes notifications, unread count, connection status, loading/error state, pagination, and read/unread/archive/read-all actions. The SDK streams events over authenticated `fetch`, reconnects with backoff, and stops on token expiry. The host backend must supply a fresh token; no refresh token is stored by the SDK. The bell includes an unread badge, popover, item actions, and loading/empty/error states.
+
+Set `BROWSER_TOKEN_SECRET` to a random server-only value of at least 32 bytes. Tenant and key provisioning now requires a separate `ADMIN_SETUP_SECRET` of at least 32 bytes in the `x-notifai-admin-secret` request header. Neither secret belongs in browser code.
+
+The demo runs locally on `127.0.0.1:5173`. Its Vite development server reads `NOTIFAI_SERVER_API_KEY`, `NOTIFAI_DEMO_USER_ID`, and `NOTIFAI_DEMO_EXTERNAL_ID` from the repository root `.env`, exchanges the server key for a user token, and provides a server-side button action to create sample notifications. The frontend receives only the user token. Add those three values to `.env` after creating a tenant, key, and user, then run the API (`corepack pnpm dev`), optional email worker (`corepack pnpm dev:worker`), and demo (`corepack pnpm --filter @notifai/demo dev`) in separate terminals. Open `http://127.0.0.1:5173`, click the bell, then use **Send demo notification** to see the unread badge and inbox update through SSE.
+
+For a fresh local setup, copy `.env.example` to `.env`, replace `BROWSER_TOKEN_SECRET` and `ADMIN_SETUP_SECRET` with separate random strings of at least 32 bytes, start PostgreSQL and Redis with `docker compose up -d --wait`, and run `corepack pnpm exec prisma migrate deploy` followed by `corepack pnpm exec prisma generate`. Start the API, then create a tenant and initial key in a terminal:
+
+```sh
+curl -X POST http://127.0.0.1:3000/v1/tenants -H "x-notifai-admin-secret: $ADMIN_SETUP_SECRET" -H 'Content-Type: application/json' -d '{"name":"Demo","slug":"demo"}'
+curl -X POST http://127.0.0.1:3000/v1/tenants/TENANT_UUID/api-keys -H "x-notifai-admin-secret: $ADMIN_SETUP_SECRET" -H 'Content-Type: application/json' -d '{"name":"Demo backend"}'
+curl -X POST http://127.0.0.1:3000/v1/users -H "Authorization: Bearer $NOTIFAI_SERVER_API_KEY" -H 'Content-Type: application/json' -d '{"externalId":"demo-user","email":"demo@example.com"}'
+```
+
+Replace `TENANT_UUID` with the first response's `id`; put the second response's one-time `secret` in `NOTIFAI_SERVER_API_KEY` in `.env`. Put the user response's `id` in `NOTIFAI_DEMO_USER_ID` and `demo-user` in `NOTIFAI_DEMO_EXTERNAL_ID`. Export `ADMIN_SETUP_SECRET` and `NOTIFAI_SERVER_API_KEY` in the terminal before running these `curl` commands. Restart the demo server after editing `.env`. Keep this development server bound to localhost; its helper routes are for a local demo, not public hosting.
+
+Use `corepack pnpm build`, `corepack pnpm --filter @notifai/sdk build`, `corepack pnpm --filter @notifai/ui build`, and `corepack pnpm --filter @notifai/demo build` to build the packages. The demo's token and notification helper routes are development-only; the production build is static and requires the host application to supply a token and API connection.
+
 ## Architecture
 
 ```mermaid

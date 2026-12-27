@@ -2,10 +2,15 @@ import fp from 'fastify-plugin';
 import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { PrismaClient, Tenant } from '@prisma/client';
 import { hashApiKey } from '../modules/api-keys.js';
+import {
+  verifyBrowserToken,
+  type BrowserIdentity,
+} from '../modules/browser-token.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
     tenant: Tenant;
+    browserIdentity: BrowserIdentity | null;
   }
 }
 
@@ -16,6 +21,7 @@ const authPlugin: FastifyPluginAsync<AuthDependencies> = async (
   { prisma },
 ) => {
   app.decorateRequest('tenant');
+  app.decorateRequest('browserIdentity', null);
   app.decorate(
     'authenticate',
     async function authenticate(request: FastifyRequest) {
@@ -44,11 +50,35 @@ const authPlugin: FastifyPluginAsync<AuthDependencies> = async (
       });
     },
   );
+  app.decorate(
+    'authenticateInbox',
+    async function authenticateInbox(request: FastifyRequest) {
+      const [scheme, token] = request.headers.authorization?.split(' ') ?? [];
+      if (scheme !== 'Bearer' || !token)
+        throw app.httpErrors.unauthorized('Invalid or missing token');
+      if (token.startsWith('nfa_live_')) {
+        await app.authenticate(request);
+        return;
+      }
+      const identity = verifyBrowserToken(token);
+      if (!identity)
+        throw app.httpErrors.unauthorized('Invalid or expired browser token');
+      const user = await prisma.user.findFirst({
+        where: { id: identity.userId, tenantId: identity.tenantId },
+        select: { id: true },
+      });
+      if (!user)
+        throw app.httpErrors.unauthorized('Invalid browser token user');
+      request.browserIdentity = identity;
+      request.tenant = { id: identity.tenantId } as Tenant;
+    },
+  );
 };
 
 declare module 'fastify' {
   interface FastifyInstance {
     authenticate: (request: FastifyRequest) => Promise<void>;
+    authenticateInbox: (request: FastifyRequest) => Promise<void>;
   }
 }
 

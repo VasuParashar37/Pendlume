@@ -60,7 +60,7 @@ export function buildApp(
   app.register(fastifySensible);
   app.register(authPlugin, { prisma });
   app.register(adminRoutes(prisma));
-  app.register(authRoutes);
+  app.register(authRoutes(prisma));
   app.register(userRoutes(prisma));
   app.register(notificationRoutes(prisma, realtimeService, emailQueueService));
   app.register(inboxRoutes(prisma, realtimeService));
