@@ -94,7 +94,7 @@ describe('Phase 5 email worker', () => {
       prisma,
       { sendEmail },
       logger,
-      'notifications@notifai.local',
+      'notifications@pendlume.local',
     );
     expect(sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -121,7 +121,7 @@ describe('Phase 5 email worker', () => {
       prisma,
       { sendEmail },
       logger,
-      'notifications@notifai.local',
+      'notifications@pendlume.local',
     );
     expect(sendEmail).not.toHaveBeenCalled();
     expect(delivery).toMatchObject({
@@ -154,7 +154,7 @@ describe('Phase 5 email worker', () => {
       prisma,
       { sendEmail },
       logger,
-      'notifications@notifai.local',
+      'notifications@pendlume.local',
     );
     expect(sendEmail).not.toHaveBeenCalled();
     expect(delivery.status).toBe('SUPPRESSED');
@@ -169,7 +169,7 @@ describe('Phase 5 email worker', () => {
       prisma,
       { sendEmail },
       logger,
-      'notifications@notifai.local',
+      'notifications@pendlume.local',
     );
     expect(sendEmail).not.toHaveBeenCalled();
     expect(delivery.attempts).toBe(0);
@@ -189,7 +189,7 @@ describe('Phase 5 email worker', () => {
           prisma,
           provider,
           logger,
-          'notifications@notifai.local',
+          'notifications@pendlume.local',
         ),
       ).rejects.toThrow('Temporary provider error');
     }
@@ -213,7 +213,7 @@ describe('Phase 5 email worker', () => {
         prisma,
         provider,
         logger,
-        'notifications@notifai.local',
+        'notifications@pendlume.local',
       ),
     ).rejects.toThrow('Invalid recipient');
     expect(delivery).toMatchObject({
@@ -232,7 +232,7 @@ describe('Phase 5 email worker', () => {
         prisma,
         { sendEmail },
         logger,
-        'notifications@notifai.local',
+        'notifications@pendlume.local',
       ),
     ).rejects.toThrow('User email is missing');
     expect(sendEmail).not.toHaveBeenCalled();

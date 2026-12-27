@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { NotifAIProvider, useNotifications } from './index.js';
+import { PendlumeProvider, useNotifications } from './index.js';
 import type { ReactNode } from 'react';
 
 afterEach(() => {
@@ -9,7 +9,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('NotifAI provider realtime', () => {
+describe('Pendlume provider realtime', () => {
   it('adds an SSE notification, refetches the count, and aborts on cleanup', async () => {
     let controller: ReadableStreamDefaultController<Uint8Array> | null = null;
     let streamSignal: AbortSignal | null = null;
@@ -38,7 +38,7 @@ describe('NotifAI provider realtime', () => {
     );
     vi.stubGlobal('fetch', fetcher);
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <NotifAIProvider token="browser-token">{children}</NotifAIProvider>
+      <PendlumeProvider token="browser-token">{children}</PendlumeProvider>
     );
     const view = renderHook(() => useNotifications(), { wrapper });
     await waitFor(() =>

@@ -4,18 +4,23 @@ import { fileURLToPath } from 'node:url';
 const demoEnv = loadEnv(
   'development',
   fileURLToPath(new URL('../..', import.meta.url)),
-  'NOTIFAI_',
+  ['PENDLUME_', 'NOTIFAI_'],
 );
-const api = demoEnv.NOTIFAI_API_URL ?? 'http://127.0.0.1:3000';
+const api =
+  demoEnv.PENDLUME_API_URL ??
+  demoEnv.NOTIFAI_API_URL ??
+  'http://127.0.0.1:3000';
 function demoServer() {
   return {
-    name: 'notifai-demo-server',
+    name: 'pendlume-demo-server',
     configureServer(server: import('vite').ViteDevServer) {
       server.middlewares.use(async (request, response, next) => {
         if (request.url !== '/demo/token' && request.url !== '/demo/notify')
           return next();
-        const key = demoEnv.NOTIFAI_SERVER_API_KEY;
-        const userId = demoEnv.NOTIFAI_DEMO_USER_ID;
+        const key =
+          demoEnv.PENDLUME_SERVER_API_KEY ?? demoEnv.NOTIFAI_SERVER_API_KEY;
+        const userId =
+          demoEnv.PENDLUME_DEMO_USER_ID ?? demoEnv.NOTIFAI_DEMO_USER_ID;
         response.setHeader('Content-Type', 'application/json');
         response.setHeader('Cache-Control', 'no-store');
         if (!key || !userId) {
@@ -23,7 +28,7 @@ function demoServer() {
           response.end(
             JSON.stringify({
               error:
-                'Set NOTIFAI_SERVER_API_KEY and NOTIFAI_DEMO_USER_ID in the root .env',
+                'Set PENDLUME_SERVER_API_KEY and PENDLUME_DEMO_USER_ID in the root .env',
             }),
           );
           return;
@@ -51,7 +56,9 @@ function demoServer() {
             request.url === '/demo/token'
               ? { userId }
               : {
-                  externalUserId: demoEnv.NOTIFAI_DEMO_EXTERNAL_ID,
+                  externalUserId:
+                    demoEnv.PENDLUME_DEMO_EXTERNAL_ID ??
+                    demoEnv.NOTIFAI_DEMO_EXTERNAL_ID,
                   title: 'Demo notification',
                   body:
                     'Created from the demo app at ' +
@@ -61,7 +68,7 @@ function demoServer() {
           if (request.url === '/demo/notify' && !body.externalUserId) {
             response.statusCode = 503;
             response.end(
-              JSON.stringify({ error: 'Set NOTIFAI_DEMO_EXTERNAL_ID' }),
+              JSON.stringify({ error: 'Set PENDLUME_DEMO_EXTERNAL_ID' }),
             );
             return;
           }
@@ -77,7 +84,7 @@ function demoServer() {
           response.end(await result.text());
         } catch {
           response.statusCode = 502;
-          response.end(JSON.stringify({ error: 'NotifAI API unavailable' }));
+          response.end(JSON.stringify({ error: 'Pendlume API unavailable' }));
         }
       });
     },

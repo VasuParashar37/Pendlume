@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createNotifAIClient } from './index.js';
+import { createPendlumeClient } from './index.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('NotifAI client', () => {
+describe('Pendlume client', () => {
   it('uses only the browser token for inbox and mutation requests', async () => {
     const fetcher = vi.fn(async (...args: [string, RequestInit?]) => {
       void args;
@@ -13,7 +13,7 @@ describe('NotifAI client', () => {
       };
     });
     vi.stubGlobal('fetch', fetcher);
-    const client = createNotifAIClient({
+    const client = createPendlumeClient({
       token: 'browser-token',
       baseUrl: 'https://api.example.com/',
     });

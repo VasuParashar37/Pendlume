@@ -1,9 +1,9 @@
-.notifai-root {
+.pendlume-root {
   position: relative;
   font-family: Inter, system-ui, sans-serif;
   color: #17233b;
 }
-.notifai-bell {
+.pendlume-bell {
   border: 1px solid #dce4ef;
   background: #fff;
   border-radius: 16px;
@@ -13,10 +13,10 @@
   cursor: pointer;
   box-shadow: 0 6px 24px #15254b14;
 }
-.notifai-bell:hover {
+.pendlume-bell:hover {
   background: #f6f9ff;
 }
-.notifai-badge {
+.pendlume-badge {
   position: absolute;
   top: -6px;
   right: -7px;
@@ -28,7 +28,7 @@
   padding: 2px 5px;
   font: 700 11px system-ui;
 }
-.notifai-panel {
+.pendlume-panel {
   position: absolute;
   z-index: 20;
   right: 0;
@@ -41,30 +41,30 @@
   border-radius: 18px;
   box-shadow: 0 20px 55px #15254b26;
 }
-.notifai-panel header {
+.pendlume-panel header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 18px;
   border-bottom: 1px solid #edf1f6;
 }
-.notifai-panel header span {
+.pendlume-panel header span {
   font-size: 12px;
   color: #687892;
 }
-.notifai-list {
+.pendlume-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.notifai-list li {
+.pendlume-list li {
   padding: 13px 17px;
   border-bottom: 1px solid #edf1f6;
 }
-.notifai-list li.notifai-unread {
+.pendlume-list li.pendlume-unread {
   background: #f4f8ff;
 }
-.notifai-item {
+.pendlume-item {
   display: flex;
   text-align: left;
   gap: 10px;
@@ -75,7 +75,7 @@
   cursor: pointer;
   color: inherit;
 }
-.notifai-dot {
+.pendlume-dot {
   width: 8px;
   height: 8px;
   background: #3974e8;
@@ -84,33 +84,33 @@
   margin-top: 6px;
   opacity: 0;
 }
-.notifai-unread .notifai-dot {
+.pendlume-unread .pendlume-dot {
   opacity: 1;
 }
-.notifai-item-body {
+.pendlume-item-body {
   display: grid;
   gap: 4px;
 }
-.notifai-item-body strong {
+.pendlume-item-body strong {
   font-size: 14px;
 }
-.notifai-item-body small {
+.pendlume-item-body small {
   font-size: 13px;
   color: #526179;
   line-height: 1.4;
 }
-.notifai-item-body em {
+.pendlume-item-body em {
   font-size: 11px;
   color: #8490a3;
   font-style: normal;
 }
-.notifai-actions {
+.pendlume-actions {
   display: flex;
   gap: 15px;
   padding: 9px 0 0 18px;
 }
-.notifai-actions button,
-.notifai-footer {
+.pendlume-actions button,
+.pendlume-footer {
   border: 0;
   background: transparent;
   color: #3567c9;
@@ -118,7 +118,7 @@
   cursor: pointer;
   padding: 4px;
 }
-.notifai-footer {
+.pendlume-footer {
   display: block;
   width: 100%;
   padding: 13px;
@@ -126,13 +126,13 @@
   font-weight: 600;
   font-size: 13px;
 }
-.notifai-message {
+.pendlume-message {
   margin: 0;
   padding: 24px;
   text-align: center;
   color: #66768e;
   font-size: 13px;
 }
-.notifai-error {
+.pendlume-error {
   color: #b32545;
 }

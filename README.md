@@ -1,37 +1,62 @@
-# NotifAI
+# Pendlume
 
-A notification infrastructure platform for applications. NotifAI provides a tenant-scoped API and an embeddable user inbox, built incrementally as a TypeScript modular monolith.
+A notification infrastructure platform for applications. Pendlume provides a tenant-scoped API and an embeddable user inbox, built incrementally as a TypeScript modular monolith.
 
-## Phase 7 browser SDK and demo
+## Run the local demo
 
-Browser clients use a signed 15-minute user token. A customer backend keeps its server API key private, calls `POST /v1/auth/user-token` with `{ "userId": "<NotifAI user UUID>" }`, and passes only the returned `token` to React. The API derives tenant and user from that token for inbox reads, inbox actions, and SSE. Server keys continue to work on existing routes. Browser tokens cannot create notifications or manage deliveries, tenants, or keys.
+Use Node.js 24, pnpm 10.12.1 and Docker Compose. From the root of a fresh checkout with no .env file, run these commands in order.
+
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+docker compose up -d --wait
+pnpm exec prisma generate
+pnpm build
+pnpm demo:setup
+```
+
+The setup command migrates the local PostgreSQL database from .env.example, creates a demo tenant, user and server key, and writes a private .env with fresh secrets. It skips setup when .env exists. For an existing installation, keep your database settings and Compose project name, run `pnpm exec prisma migrate deploy` and use the manual setup below if demo credentials are missing. Existing NOTIFAI_ demo variables and the old setup header still work.
+
+Start each process in a separate terminal at the repository root.
+
+| Command       | Process                             |
+| ------------- | ----------------------------------- |
+| `pnpm start`  | Compiled API on port 3000           |
+| `pnpm worker` | Mock email worker                   |
+| `pnpm demo`   | React demo on http://127.0.0.1:5173 |
+
+Open the demo in two tabs. Send a notification in one and open the bell in the other. Read, unread and archive changes should appear in both. The worker logs simulated delivery. Run `pnpm build` again after changing API code or use `pnpm dev` and `pnpm dev:worker` for automatic reloads.
+
+## Browser SDK and manual demo setup
+
+Browser clients use a signed 15-minute user token. A customer backend keeps its server API key private, calls `POST /v1/auth/user-token` with `{ "userId": "<Pendlume user UUID>" }`, and passes only the returned `token` to React. The API derives tenant and user from that token for inbox reads, inbox actions, and SSE. Server keys continue to work on existing routes. Browser tokens cannot create notifications or manage deliveries, tenants, or keys.
 
 ```tsx
-import { NotifAIProvider } from '@notifai/sdk';
-import { NotificationBell } from '@notifai/ui';
+import { PendlumeProvider } from '@pendlume/sdk';
+import { NotificationBell } from '@pendlume/ui';
 
-<NotifAIProvider token={token} baseUrl="https://your-notifai-api.example">
+<PendlumeProvider token={token} baseUrl="https://your-pendlume-api.example">
   <NotificationBell />
-</NotifAIProvider>;
+</PendlumeProvider>;
 ```
 
 `useNotifications()` exposes notifications, unread count, connection status, loading/error state, pagination, and read/unread/archive/read-all actions. The SDK streams events over authenticated `fetch`, reconnects with backoff, and stops on token expiry. The host backend must supply a fresh token; no refresh token is stored by the SDK. The bell includes an unread badge, popover, item actions, and loading/empty/error states.
 
-Set `BROWSER_TOKEN_SECRET` to a random server-only value of at least 32 bytes. Tenant and key provisioning now requires a separate `ADMIN_SETUP_SECRET` of at least 32 bytes in the `x-notifai-admin-secret` request header. Neither secret belongs in browser code.
+Set `BROWSER_TOKEN_SECRET` to a random server-only value of at least 32 bytes. Tenant and key provisioning now requires a separate `ADMIN_SETUP_SECRET` of at least 32 bytes in the `x-pendlume-admin-secret` request header. Neither secret belongs in browser code.
 
-The demo runs locally on `127.0.0.1:5173`. Its Vite development server reads `NOTIFAI_SERVER_API_KEY`, `NOTIFAI_DEMO_USER_ID`, and `NOTIFAI_DEMO_EXTERNAL_ID` from the repository root `.env`, exchanges the server key for a user token, and provides a server-side button action to create sample notifications. The frontend receives only the user token. Add those three values to `.env` after creating a tenant, key, and user, then run the API (`corepack pnpm dev`), optional email worker (`corepack pnpm dev:worker`), and demo (`corepack pnpm --filter @notifai/demo dev`) in separate terminals. Open `http://127.0.0.1:5173`, click the bell, then use **Send demo notification** to see the unread badge and inbox update through SSE.
+The demo runs locally on `127.0.0.1:5173`. Its Vite development server reads `PENDLUME_SERVER_API_KEY`, `PENDLUME_DEMO_USER_ID`, and `PENDLUME_DEMO_EXTERNAL_ID` from the repository root `.env`, exchanges the server key for a user token, and provides a server-side button action to create sample notifications. The frontend receives only the user token. Add those three values to `.env` after creating a tenant, key, and user, then run the API (`corepack pnpm dev`), optional email worker (`corepack pnpm dev:worker`), and demo (`corepack pnpm --filter @pendlume/demo dev`) in separate terminals. Open `http://127.0.0.1:5173`, click the bell, then use **Send demo notification** to see the unread badge and inbox update through SSE.
 
 For a fresh local setup, copy `.env.example` to `.env`, replace `BROWSER_TOKEN_SECRET` and `ADMIN_SETUP_SECRET` with separate random strings of at least 32 bytes, start PostgreSQL and Redis with `docker compose up -d --wait`, and run `corepack pnpm exec prisma migrate deploy` followed by `corepack pnpm exec prisma generate`. Start the API, then create a tenant and initial key in a terminal:
 
 ```sh
-curl -X POST http://127.0.0.1:3000/v1/tenants -H "x-notifai-admin-secret: $ADMIN_SETUP_SECRET" -H 'Content-Type: application/json' -d '{"name":"Demo","slug":"demo"}'
-curl -X POST http://127.0.0.1:3000/v1/tenants/TENANT_UUID/api-keys -H "x-notifai-admin-secret: $ADMIN_SETUP_SECRET" -H 'Content-Type: application/json' -d '{"name":"Demo backend"}'
-curl -X POST http://127.0.0.1:3000/v1/users -H "Authorization: Bearer $NOTIFAI_SERVER_API_KEY" -H 'Content-Type: application/json' -d '{"externalId":"demo-user","email":"demo@example.com"}'
+curl -X POST http://127.0.0.1:3000/v1/tenants -H "x-pendlume-admin-secret: $ADMIN_SETUP_SECRET" -H 'Content-Type: application/json' -d '{"name":"Demo","slug":"demo"}'
+curl -X POST http://127.0.0.1:3000/v1/tenants/TENANT_UUID/api-keys -H "x-pendlume-admin-secret: $ADMIN_SETUP_SECRET" -H 'Content-Type: application/json' -d '{"name":"Demo backend"}'
+curl -X POST http://127.0.0.1:3000/v1/users -H "Authorization: Bearer $PENDLUME_SERVER_API_KEY" -H 'Content-Type: application/json' -d '{"externalId":"demo-user","email":"demo@example.com"}'
 ```
 
-Replace `TENANT_UUID` with the first response's `id`; put the second response's one-time `secret` in `NOTIFAI_SERVER_API_KEY` in `.env`. Put the user response's `id` in `NOTIFAI_DEMO_USER_ID` and `demo-user` in `NOTIFAI_DEMO_EXTERNAL_ID`. Export `ADMIN_SETUP_SECRET` and `NOTIFAI_SERVER_API_KEY` in the terminal before running these `curl` commands. Restart the demo server after editing `.env`. Keep this development server bound to localhost; its helper routes are for a local demo, not public hosting.
+Replace `TENANT_UUID` with the first response's `id`; put the second response's one-time `secret` in `PENDLUME_SERVER_API_KEY` in `.env`. Put the user response's `id` in `PENDLUME_DEMO_USER_ID` and `demo-user` in `PENDLUME_DEMO_EXTERNAL_ID`. Export `ADMIN_SETUP_SECRET` and `PENDLUME_SERVER_API_KEY` in the terminal before running these `curl` commands. Restart the demo server after editing `.env`. Keep this development server bound to localhost; its helper routes are for a local demo, not public hosting.
 
-Use `corepack pnpm build`, `corepack pnpm --filter @notifai/sdk build`, `corepack pnpm --filter @notifai/ui build`, and `corepack pnpm --filter @notifai/demo build` to build the packages. The demo's token and notification helper routes are development-only; the production build is static and requires the host application to supply a token and API connection.
+Use `corepack pnpm build`, `corepack pnpm --filter @pendlume/sdk build`, `corepack pnpm --filter @pendlume/ui build`, and `corepack pnpm --filter @pendlume/demo build` to build the packages. The demo's token and notification helper routes are development-only; the production build is static and requires the host application to supply a token and API connection.
 
 ## Architecture
 
@@ -91,7 +116,7 @@ The API listens on `http://localhost:3000`; `GET /health` returns `{ "status": "
 
 After a successful PostgreSQL write, the API publishes a small event to Redis Pub/Sub; an authenticated SSE stream forwards events to connected consumers. PostgreSQL remains the source of truth, Redis is transient transport, and a Redis publish failure is logged without failing the successful API write.
 
-GET /v1/inbox/stream?userId=<user-id> requires the existing Bearer server API key and verifies that user belongs to the key's tenant. Events: notification.created, notification.read, notification.unread, notification.archived, and notification.read_all. Channels use notifai:{tenantId}:user:{userId}. The stream sends heartbeat comments and removes subscriptions on disconnect.
+GET /v1/inbox/stream?userId=<user-id> requires the existing Bearer server API key and verifies that user belongs to the key's tenant. Events: notification.created, notification.read, notification.unread, notification.archived, and notification.read_all. The existing Redis channel namespace is notifai:{tenantId}:user:{userId}. The stream sends heartbeat comments and removes subscriptions on disconnect.
 
 Native browser EventSource does not support custom Authorization headers. Never put a server key in browser code or the stream URL. A future browser SDK should use a short-lived signed token scoped to tenant, user, and expiry.
 

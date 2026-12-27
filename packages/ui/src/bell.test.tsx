@@ -7,7 +7,7 @@ import {
   waitFor,
   cleanup,
 } from '@testing-library/react';
-import { NotifAIProvider, type Notification } from '@notifai/sdk';
+import { PendlumeProvider, type Notification } from '@pendlume/sdk';
 import { NotificationBell } from './index.js';
 
 const item: Notification = {
@@ -58,9 +58,9 @@ describe('NotificationBell', () => {
   it('shows a badge, opens and closes the inbox, and marks an item read', async () => {
     const fetcher = mockApi();
     render(
-      <NotifAIProvider token="browser-token">
+      <PendlumeProvider token="browser-token">
         <NotificationBell />
-      </NotifAIProvider>,
+      </PendlumeProvider>,
     );
     await waitFor(() =>
       expect(
@@ -85,9 +85,9 @@ describe('NotificationBell', () => {
   it('shows the empty state', async () => {
     mockApi([]);
     render(
-      <NotifAIProvider token="browser-token">
+      <PendlumeProvider token="browser-token">
         <NotificationBell />
-      </NotifAIProvider>,
+      </PendlumeProvider>,
     );
     fireEvent.click(
       screen.getByRole('button', { name: 'Notifications, 0 unread' }),
@@ -99,9 +99,9 @@ describe('NotificationBell', () => {
   it('marks all notifications as read', async () => {
     const fetcher = mockApi();
     render(
-      <NotifAIProvider token="browser-token">
+      <PendlumeProvider token="browser-token">
         <NotificationBell />
-      </NotifAIProvider>,
+      </PendlumeProvider>,
     );
     await waitFor(() =>
       expect(

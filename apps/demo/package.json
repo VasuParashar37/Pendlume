@@ -1,5 +1,5 @@
 {
-  "name": "@notifai/demo",
+  "name": "@pendlume/demo",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,8 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@notifai/sdk": "workspace:*",
-    "@notifai/ui": "workspace:*",
+    "@pendlume/sdk": "workspace:*",
+    "@pendlume/ui": "workspace:*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
