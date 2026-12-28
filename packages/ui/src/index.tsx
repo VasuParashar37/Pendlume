@@ -22,7 +22,10 @@ function safeUrl(value: string | null) {
   }
 }
 
-export function NotificationBell() {
+export function NotificationBell({
+  label = 'Notifications',
+  align = 'right',
+}: { label?: string; align?: 'left' | 'right' } = {}) {
   const {
     notifications,
     unreadCount,
@@ -61,7 +64,7 @@ export function NotificationBell() {
     <div className="pendlume-root" ref={root}>
       <button
         className="pendlume-bell"
-        aria-label={`Notifications, ${unreadCount} unread`}
+        aria-label={`${label}, ${unreadCount} unread`}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -73,9 +76,13 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <section className="pendlume-panel" aria-label="Notifications">
+        <section
+          className="pendlume-panel"
+          data-align={align}
+          aria-label={label}
+        >
           <header>
-            <strong>Notifications</strong>
+            <strong>{label}</strong>
             <span>{unreadCount} unread</span>
           </header>
           {loading && (
