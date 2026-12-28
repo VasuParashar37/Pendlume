@@ -5,6 +5,9 @@
   "packageManager": "pnpm@10.12.1",
   "scripts": {
     "build": "tsc -p apps/api/tsconfig.json && pnpm --filter @pendlume/sdk build && pnpm --filter @pendlume/ui build && pnpm --filter @pendlume/demo build",
+    "stack": "node scripts/configure.mjs && docker compose -f docker-compose.yml -f compose.app.yml build migrate && docker compose -f docker-compose.yml -f compose.app.yml up -d --wait api worker",
+    "stack:down": "docker compose -f docker-compose.yml -f compose.app.yml down",
+    "smoke": "node scripts/smoke.mjs",
     "demo:setup": "node scripts/setup-demo.mjs",
     "demo": "pnpm --filter @pendlume/sdk build && pnpm --filter @pendlume/ui build && pnpm --filter @pendlume/demo dev",
     "dev": "tsx watch apps/api/src/index.ts",
