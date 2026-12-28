@@ -1,3 +1,4 @@
+import { consoleRoutes } from './routes/console.js';
 import { ZodError } from 'zod';
 import rateLimit from '@fastify/rate-limit';
 import { accounts } from './routes/accounts.js';
@@ -72,6 +73,7 @@ export function buildApp(
   app.register(fastifySensible);
   app.register(authPlugin, { prisma });
   app.register(accounts(prisma));
+  app.register(consoleRoutes(prisma));
   app.register(adminRoutes(prisma));
   app.register(authRoutes(prisma));
   app.register(userRoutes(prisma));
