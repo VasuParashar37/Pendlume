@@ -99,7 +99,7 @@ export async function deliverDigests(
                   pref.frequency.toLowerCase() +
                   ' digest · ' +
                   allowed.length +
-                  ' updates',
+                  (allowed.length === 1 ? ' update' : ' updates'),
                 body: allowed
                   .map((n) => n.title + '\n' + n.body.slice(0, 400))
                   .join('\n\n'),

@@ -2,7 +2,7 @@
 
 Pendlume is a notification infrastructure backend that applications can use to create notifications, maintain user inboxes, stream realtime updates, and process email delivery asynchronously. It supports multiple tenants, allowing each application or organization to manage its own users and notifications.
 
-The TypeScript workspace includes a Fastify API, a separate email worker, a React SDK, a notification bell and a Vite demo. See the [local setup](../README.md) to run them together.
+The TypeScript workspace includes a Fastify API, a delivery and scheduling worker, a developer console, a React SDK, a notification bell and a Vite demo. See the [local setup](../README.md) to run them together.
 
 ## Current capabilities
 
@@ -13,7 +13,7 @@ The TypeScript workspace includes a Fastify API, a separate email worker, a Reac
 - **Realtime updates:** Publish inbox changes through Redis Pub/Sub and forward them to authenticated clients using Server-Sent Events (SSE).
 - **Asynchronous email:** Queue delivery work in BullMQ, track delivery status and attempts, and retry temporary failures. The current mock provider logs metadata without sending real email.
 - **Preferences and do-not-disturb:** Store category and channel preferences and timezone-aware DND windows. Email delivery checks these settings before enqueueing and again before sending.
-- **Digest settings:** Store daily or weekly email digest preferences. Digest generation and scheduling are not yet implemented.
+- **Digest settings:** Store daily or weekly email digest preferences. The worker groups eligible emails by local day or week.
 
 ## Architecture and notification flow
 
@@ -24,9 +24,9 @@ flowchart LR
   API --> PubSub[Redis Pub/Sub]
   PubSub --> SSE[Authenticated SSE stream]
   API --> Queue[BullMQ / Redis]
-  Queue --> Worker[Email worker]
+  Queue --> Worker[Delivery worker]
   Worker --> DB
-  Worker --> Provider[Mock email provider]
+  Worker --> Provider[SMTP, web push, Expo or mock]
 ```
 
 1. An application calls the API with a server API key and a tenant user's external ID.
@@ -41,7 +41,7 @@ PostgreSQL is the source of truth. Redis provides transient realtime transport a
 
 | Area                      | Technology                                  |
 | ------------------------- | ------------------------------------------- |
-| Runtime and language      | Node.js 20+, TypeScript                     |
+| Runtime and language      | Node.js 24, TypeScript                      |
 | HTTP API                  | Fastify, Zod request validation             |
 | Database                  | PostgreSQL, Prisma ORM and migrations       |
 | Messaging and jobs        | Redis, ioredis, BullMQ                      |
@@ -91,7 +91,7 @@ Provisioning requires a setup secret. Server keys authorize tenant operations. S
 
 ## Local development
 
-Install Node.js 20+, pnpm 10 (the repository pins pnpm 10.12.1), and Docker with Compose. From the repository root, create `.env` from `.env.example` if it does not already exist, then run:
+Install Node.js 24, pnpm 10 (the repository pins pnpm 10.12.1), and Docker with Compose. From the repository root, create `.env` from `.env.example` if it does not already exist, then run:
 
 ```sh
 corepack pnpm install
@@ -107,12 +107,12 @@ Start the worker in a separate terminal:
 corepack pnpm dev:worker
 ```
 
-The API defaults to `http://localhost:3000`, with a health endpoint at `/health`. Configuration includes `DATABASE_URL`, `REDIS_URL`, `HOST`, `PORT`, `NODE_ENV`, `EMAIL_PROVIDER`, and `EMAIL_FROM`. The supported email provider is currently `mock`.
+The API defaults to `http://localhost:3000`, with a health endpoint at `/health`. Configuration includes `DATABASE_URL`, `REDIS_URL`, `HOST`, `PORT`, `NODE_ENV`, `EMAIL_PROVIDER`, and `EMAIL_FROM`. Email supports mock and SMTP providers.
 
 Available verification commands are `corepack pnpm lint`, `corepack pnpm typecheck`, `corepack pnpm test`, `corepack pnpm format:check`, and `corepack pnpm build`. After building, use `corepack pnpm start` and `corepack pnpm worker` to run the compiled processes.
 
 ## Implementation boundaries
 
-The implemented backend covers tenants, notifications, inbox operations, realtime delivery, mock email processing, and preference controls. Production email providers, digest execution, and deferred sending after DND remain future work. Push and SMS channel values exist in the schema, but their delivery integrations are not implemented. Stored in-app preferences currently do not remove notifications from the inbox or realtime flow.
+Each account owns one workspace. Push delivery requires subscriptions or Expo tokens. The worker records provider acceptance and retries transient failures. Database commits, queue insertion and provider delivery are separate operations. Monitor failed and pending records, particularly after outages. The dashboard shows recent activity and aggregate counts.
 
 See the [README](../README.md) for endpoint details and development phases, and the [architecture notes](architecture.md) for additional implementation context.

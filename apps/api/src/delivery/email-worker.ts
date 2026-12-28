@@ -36,7 +36,7 @@ export async function processEmailJob(
   if (delivery.notificationId !== job.data.notificationId) {
     throw new UnrecoverableError('Job delivery reference mismatch');
   }
-  if (delivery.status === 'DELIVERED') {
+  if (delivery.status === 'DELIVERED' || delivery.status === 'SUPPRESSED') {
     logger.info(
       { deliveryId: delivery.id },
       'Delivery already completed; skipping duplicate job',
@@ -48,13 +48,13 @@ export async function processEmailJob(
       ? delivery.channel
       : 'EMAIL';
   const recipient = delivery.notification.user.email?.trim();
-  const preferenceAllowsEmail = await shouldDeliverChannel(prisma, {
+  const preferenceAllowsChannel = await shouldDeliverChannel(prisma, {
     tenantId: delivery.notification.tenantId,
     userId: delivery.notification.userId,
     category: delivery.notification.category ?? 'default',
     channel,
   });
-  const suppressedReason = !preferenceAllowsEmail
+  const suppressedReason = !preferenceAllowsChannel
     ? (channel === 'EMAIL' ? 'Email' : channel) + ' disabled by user preference'
     : isUserInDnd(delivery.notification.user)
       ? 'Suppressed by do-not-disturb schedule'
@@ -66,7 +66,7 @@ export async function processEmailJob(
     });
     logger.info(
       { deliveryId: delivery.id, notificationId: delivery.notificationId },
-      'Email delivery suppressed by current user settings',
+      'Delivery suppressed by current user settings',
     );
     return;
   }
@@ -155,7 +155,7 @@ export async function processEmailJob(
         attempt,
         finalFailure,
       },
-      'Email delivery attempt failed',
+      'Delivery attempt failed',
     );
     if (!retryable) throw new UnrecoverableError(message);
     throw error;

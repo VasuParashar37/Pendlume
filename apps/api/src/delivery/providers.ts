@@ -13,6 +13,9 @@ export function mailer(logger: FastifyBaseLogger): EmailProvider {
     return new MockEmailProvider(logger);
   if (!process.env.SMTP_URL) throw new Error('SMTP_URL required');
   const transport = nodemailer.createTransport(process.env.SMTP_URL, {
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     disableFileAccess: true,
     disableUrlAccess: true,
   });

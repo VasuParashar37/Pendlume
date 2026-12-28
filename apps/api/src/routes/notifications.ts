@@ -208,14 +208,17 @@ export async function dispatch(
           deliveryId: delivery.id,
           notificationId: notification.id,
         },
-        'Email job enqueue failed; notification was created',
+        'Delivery enqueue failed',
       );
       try {
         await prisma.delivery.update({
           where: { id: delivery.id },
           data: {
             status: 'FAILED',
-            error: 'Unable to enqueue email delivery',
+            error:
+              delivery.channel === 'EMAIL'
+                ? 'Unable to enqueue email delivery'
+                : 'Unable to enqueue push delivery',
           },
         });
       } catch (updateError) {
