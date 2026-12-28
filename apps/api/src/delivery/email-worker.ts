@@ -1,3 +1,4 @@
+import { pushDevice } from './providers.js';
 import { UnrecoverableError, Worker, type Job } from 'bullmq';
 import type { PrismaClient } from '@prisma/client';
 import type { FastifyBaseLogger } from 'fastify';
@@ -42,15 +43,19 @@ export async function processEmailJob(
     );
     return;
   }
+  const channel =
+    delivery.channel === 'WEB_PUSH' || delivery.channel === 'MOBILE_PUSH'
+      ? delivery.channel
+      : 'EMAIL';
   const recipient = delivery.notification.user.email?.trim();
   const preferenceAllowsEmail = await shouldDeliverChannel(prisma, {
     tenantId: delivery.notification.tenantId,
     userId: delivery.notification.userId,
     category: delivery.notification.category ?? 'default',
-    channel: 'EMAIL',
+    channel,
   });
   const suppressedReason = !preferenceAllowsEmail
-    ? 'Email disabled by user preference'
+    ? (channel === 'EMAIL' ? 'Email' : channel) + ' disabled by user preference'
     : isUserInDnd(delivery.notification.user)
       ? 'Suppressed by do-not-disturb schedule'
       : null;
@@ -66,7 +71,7 @@ export async function processEmailJob(
     return;
   }
 
-  if (!recipient) {
+  if (!recipient && channel === 'EMAIL') {
     const message = 'User email is missing';
     await prisma.delivery.update({
       where: { id: delivery.id },
@@ -86,15 +91,38 @@ export async function processEmailJob(
     },
   });
   try {
-    await provider.sendEmail(
-      createEmailMessage({
-        to: recipient,
-        from: emailFrom,
-        title: delivery.notification.title,
-        body: delivery.notification.body,
-        actionUrl: delivery.notification.actionUrl,
-      }),
-    );
+    if (channel !== 'EMAIL') {
+      const devices = await prisma.device.findMany({
+        where: { channel, userId: delivery.notification.userId },
+      });
+      if (!devices.length)
+        throw new PermanentEmailError('No subscribed device');
+      const results = await Promise.allSettled(
+        devices.map((device) =>
+          pushDevice(
+            device,
+            delivery.notification.title,
+            delivery.notification.body,
+          ),
+        ),
+      );
+      const failed = results.filter((result) => result.status === 'rejected');
+      if (failed.length === devices.length)
+        throw new Error('Push failed for all devices');
+      if (failed.length)
+        throw new PermanentEmailError(
+          'Partial push failure: ' + failed.length + ' devices',
+        );
+    } else
+      await provider.sendEmail(
+        createEmailMessage({
+          to: recipient!,
+          from: emailFrom,
+          title: delivery.notification.title,
+          body: delivery.notification.body,
+          actionUrl: delivery.notification.actionUrl,
+        }),
+      );
     await prisma.delivery.update({
       where: { id: delivery.id },
       data: { status: 'DELIVERED', deliveredAt: new Date(), error: null },
@@ -106,7 +134,7 @@ export async function processEmailJob(
         channel: delivery.channel,
         attempt,
       },
-      'Email delivery completed',
+      'Delivery completed',
     );
   } catch (error) {
     const message = errorMessage(error);

@@ -143,6 +143,7 @@ export const inboxRoutes =
         const where: Prisma.NotificationWhereInput = {
           tenantId,
           userId,
+          visible: true,
           archivedAt: null,
           ...(status === 'unread' ? { readAt: null } : {}),
           ...(status === 'read' ? { readAt: { not: null } } : {}),
@@ -194,6 +195,7 @@ export const inboxRoutes =
             tenantId,
             userId,
             readAt: null,
+            visible: true,
             archivedAt: null,
           },
         });
@@ -223,6 +225,7 @@ export const inboxRoutes =
             tenantId,
             userId,
             readAt: null,
+            visible: true,
             archivedAt: null,
           },
           data: { readAt: new Date() },
@@ -257,6 +260,7 @@ export const inboxRoutes =
       }
       const result = await prisma.notification.updateMany({
         where: {
+          visible: true,
           id: parsed.data.id,
           tenantId: request.tenant.id,
           ...(request.browserIdentity
@@ -270,6 +274,7 @@ export const inboxRoutes =
       }
       const notification = await prisma.notification.findFirst({
         where: {
+          visible: true,
           id: parsed.data.id,
           tenantId: request.tenant.id,
           ...(request.browserIdentity
