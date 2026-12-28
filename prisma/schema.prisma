@@ -56,6 +56,9 @@ model Tenant {
   slug          String         @unique
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
+  owner         Member?
+  workflows     Workflow[]
+  tasks         Dispatch[]
   apiKeys       ApiKey[]
   users         User[]
   notifications Notification[]
@@ -85,6 +88,7 @@ model User {
   email        String?
   name         String?
   timezone     String?
+  devices      Device[]
   dndEnabled   Boolean  @default(false)
   dndStartTime String?
   dndEndTime   String?
@@ -115,6 +119,8 @@ model Notification {
   updatedAt      DateTime             @updatedAt
   readAt         DateTime?
   archivedAt     DateTime?
+  visible        Boolean              @default(true)
+  digestPending  Boolean              @default(false)
   scheduledAt    DateTime?
 
   tenant     Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -165,10 +171,74 @@ model DigestPreference {
   enabled       Boolean         @default(false)
   frequency     DigestFrequency @default(DAILY)
   channel       DigestChannel   @default(EMAIL)
+  sentPeriod    String?
   preferredTime String          @default("09:00")
   timezone      String?
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Member {
+  id       String    @id @default(uuid()) @db.Uuid
+  email    String    @unique
+  password String
+  tenantId String    @unique @db.Uuid
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sessions Session[]
+}
+
+model Session {
+  hash      String   @id
+  memberId  String   @db.Uuid
+  member    Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model Workflow {
+  id           String               @id @default(uuid()) @db.Uuid
+  tenantId     String               @db.Uuid
+  tenant       Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name         String
+  title        String
+  body         String
+  category     String
+  priority     NotificationPriority
+  channels     DeliveryChannel[]
+  delayMinutes Int                  @default(0)
+  updatedAt    DateTime             @updatedAt
+
+  @@unique([tenantId, name])
+}
+
+model Dispatch {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @db.Uuid
+  tenant     Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  payload    Json
+  dueAt      DateTime
+  leaseUntil DateTime?
+  state      String    @default("QUEUED")
+  attempts   Int       @default(0)
+  error      String?
+  requestId  String
+  createdAt  DateTime  @default(now())
+
+  @@unique([tenantId, requestId])
+  @@index([state, dueAt])
+}
+
+model Device {
+  id       String          @id @default(uuid()) @db.Uuid
+  userId   String          @db.Uuid
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel  DeliveryChannel
+  endpoint String
+  auth     String?
+  p256dh   String?
+
+  @@unique([userId, endpoint])
 }

@@ -31,6 +31,16 @@ const authPlugin: FastifyPluginAsync<AuthDependencies> = async (
         throw app.httpErrors.unauthorized('Invalid or missing API key');
       }
 
+      if (secret.startsWith('ps_')) {
+        const session = await prisma.session.findUnique({
+          where: { hash: hashApiKey(secret) },
+          include: { member: { include: { tenant: true } } },
+        });
+        if (!session || session.expiresAt <= new Date())
+          throw app.httpErrors.unauthorized('Session expired');
+        request.tenant = session.member.tenant;
+        return;
+      }
       const apiKey = await prisma.apiKey.findUnique({
         where: { keyHash: hashApiKey(secret) },
         include: { tenant: true },
@@ -56,7 +66,7 @@ const authPlugin: FastifyPluginAsync<AuthDependencies> = async (
       const [scheme, token] = request.headers.authorization?.split(' ') ?? [];
       if (scheme !== 'Bearer' || !token)
         throw app.httpErrors.unauthorized('Invalid or missing token');
-      if (token.startsWith('nfa_live_')) {
+      if (token.startsWith('nfa_live_') || token.startsWith('ps_')) {
         await app.authenticate(request);
         return;
       }

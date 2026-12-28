@@ -91,11 +91,14 @@ function demoServer() {
   };
 }
 export default defineConfig({
+  build: {
+    rollupOptions: { input: { demo: 'index.html', console: 'console.html' } },
+  },
   plugins: [demoServer()],
   server: {
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
-    proxy: { '/v1': api },
+    proxy: { '/v1': api, '/console/': api },
   },
 });

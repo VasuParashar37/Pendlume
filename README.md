@@ -2,7 +2,54 @@
 
 A notification infrastructure platform for applications. Pendlume provides a tenant-scoped API and an embeddable user inbox, built incrementally as a TypeScript modular monolith.
 
-## Run the local demo
+## Run the developer console
+
+With Node 24 and Docker Compose v2 installed, run `npm run stack` from the checkout. This creates a private .env on first use, builds the application image, applies migrations and starts PostgreSQL, Redis, the API and the background worker. Open [the console](http://127.0.0.1:3000), click **Create a workspace**, and register with an email and password. Stop the stack with `npm run stack:down`. Database and queue volumes persist between runs.
+
+1. Open **Recipients** and add a user with an external ID, name and email. Configure category preferences, quiet hours or a digest there.
+2. Under **Workflows**, create a template using `{{name}}`, `{{externalId}}` or a custom variable like `{{order}}`. Select channels, priority and an optional delay.
+3. Click **Use**, choose recipients and complete the variables. Check the preview and choose **Send now** or a local time. The delay is added to the selected time.
+4. Check **Scheduled** for pending jobs and cancellation. **Delivery logs** shows individual channel outcomes, attempts and errors. **Inbox** lets you review, group, summarize and archive a recipient’s notifications.
+5. Generate a key under **API keys** for server calls. Copy the secret when shown. A console session lasts eight hours and can be revoked by signing out. Each new account creates a separate workspace. The original development demo uses its own tenant.
+
+The console refreshes every five seconds while visible. It shows the newest 500 recipients, 100 notifications, 200 queued or failed jobs and 50 inbox items per recipient. Overview totals cover the workspace. Chart dates use UTC. The embedded SDK uses real-time SSE.
+
+### Delivery and automation
+
+- `POST /v1/notifications` accepts `channels` with any combination of `IN_APP`, `EMAIL`, `WEB_PUSH` and `MOBILE_PUSH`. Omitting channels selects inbox and email. A disabled inbox preference hides new items from the inbox and its live stream while retaining the event for delivery reporting.
+- `POST /v1/workflows` saves a template. `POST /v1/dispatch` accepts a workflow ID, an array of up to 100 recipient external IDs, a request ID, variables and an optional ISO UTC timestamp. Reuse a request ID for retries. Jobs store rendered snapshots and workers claim them with a two-minute lease. Duplicate request IDs are skipped per recipient. For example, send the following JSON with a server bearer key.
+
+```json
+{
+  "workflowId": "REPLACE_WITH_WORKFLOW_UUID",
+  "recipients": ["user-101"],
+  "variables": { "order": "A102" },
+  "requestId": "order-A102-shipped"
+}
+```
+
+- `DELETE /v1/dispatch/:id` cancels a queued job. `GET /v1/overview` provides dashboard data and workflow IDs.
+- The worker checks digests once per minute. Non-urgent email waits for the preferred time outside quiet hours. Weekly periods start on Monday in the recipient's timezone. A digest includes up to 100 pending messages per period, skipping archived and opted-out items. Urgent email follows immediate delivery rules. Quiet hours suppress immediate external sends.
+- `POST /v1/devices` accepts a user token or a server key with `userId`. Supply `channel`, `endpoint` and, for web subscriptions, `auth` and `p256dh`. `DELETE /v1/devices/:id` unregisters a device.
+
+### Provider configuration
+
+Set provider variables in the server environment and restart the API and worker. Keep credentials out of client bundles. Disable open registration with `ALLOW_SIGNUP=false` after initial setup for a private instance.
+
+| Feature      | Configuration                                                                                                                                                                                                                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Email        | Defaults to mock. For delivery set `EMAIL_PROVIDER=smtp`, `EMAIL_FROM` and `SMTP_URL` with your mail provider's credentials.                                                                                                                                                                                                 |
+| Browser push | Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a mailto or HTTPS URI). Use HTTPS or loopback and grant browser permission.                                                                                                                                                                                 |
+| Mobile push  | Register an Expo token from a push-enabled app. Set `EXPO_ACCESS_TOKEN` if your project requires it. Provider acceptance is recorded, without polling device receipts.                                                                                                                                                       |
+| Assistant    | Local keyword rules work offline. To enable model suggestions set `AI_MODEL`, `AI_API_KEY` and optionally `AI_URL` for a compatible chat completions endpoint. Analyze and Summarize send selected titles and up to 400 body characters per item to the configured provider. Draft suggestions require explicit application. |
+
+### Verification and deployment
+
+Run `node scripts/smoke.mjs` against a disposable local stack with open signup and mock email. It creates two workspaces, tests isolation, scheduling, concurrent retries and key revocation, and waits up to 80 seconds for a digest. Pull requests targeting main run the verification workflow. A manual run on main also publishes a revision-tagged image to GHCR.
+
+For a hosted installation use a persistent PostgreSQL database, Redis, and two processes from the same image. Set `DATABASE_URL`, `REDIS_URL`, separate random `BROWSER_TOKEN_SECRET` and `ADMIN_SETUP_SECRET` values, and provider settings. Run `pnpm exec prisma migrate deploy` once before release. Start the API with `node apps/api/dist/index.js` and the worker with `node apps/api/dist/worker.js`. Terminate TLS at a proxy that supports unbuffered SSE. Only the API needs a public port. The local Compose configuration binds to loopback.
+
+## Run the embedded bell demo separately
 
 Use Node.js 24, pnpm 10.12.1 and Docker Compose. From the root of a fresh checkout with no .env file, run these commands in order.
 
@@ -28,6 +75,8 @@ Start each process in a separate terminal at the repository root.
 Open the demo in two tabs. Send a notification in one and open the bell in the other. Read, unread and archive changes should appear in both. The worker logs simulated delivery. Run `pnpm build` again after changing API code or use `pnpm dev` and `pnpm dev:worker` for automatic reloads.
 
 ## Browser SDK and manual demo setup
+
+Pass optional `label` and `align` (left or right) props to NotificationBell. Override `--pendlume-badge`, `--pendlume-accent`, `--pendlume-unread` and `--pendlume-radius` on its parent to customize the appearance.
 
 Browser clients use a signed 15-minute user token. A customer backend keeps its server API key private, calls `POST /v1/auth/user-token` with `{ "userId": "<Pendlume user UUID>" }`, and passes only the returned `token` to React. The API derives tenant and user from that token for inbox reads, inbox actions, and SSE. Server keys continue to work on existing routes. Browser tokens cannot create notifications or manage deliveries, tenants, or keys.
 
@@ -116,9 +165,9 @@ The API listens on `http://localhost:3000`; `GET /health` returns `{ "status": "
 
 After a successful PostgreSQL write, the API publishes a small event to Redis Pub/Sub; an authenticated SSE stream forwards events to connected consumers. PostgreSQL remains the source of truth, Redis is transient transport, and a Redis publish failure is logged without failing the successful API write.
 
-GET /v1/inbox/stream?userId=<user-id> requires the existing Bearer server API key and verifies that user belongs to the key's tenant. Events: notification.created, notification.read, notification.unread, notification.archived, and notification.read_all. The existing Redis channel namespace is notifai:{tenantId}:user:{userId}. The stream sends heartbeat comments and removes subscriptions on disconnect.
+Server requests to GET /v1/inbox/stream?userId=<user-id> verify tenant membership. Browser requests use the token identity. Events: notification.created, notification.read, notification.unread, notification.archived, and notification.read_all. The existing Redis channel namespace is notifai:{tenantId}:user:{userId}. The stream sends heartbeat comments and removes subscriptions on disconnect.
 
-Native browser EventSource does not support custom Authorization headers. Never put a server key in browser code or the stream URL. A future browser SDK should use a short-lived signed token scoped to tenant, user, and expiry.
+Native browser EventSource does not support custom Authorization headers. Never put a server key in browser code or the stream URL. The browser SDK uses authenticated fetch with a short-lived token scoped to tenant, user and expiry.
 
 ## Earlier phases and next work
 
@@ -142,6 +191,6 @@ Preferences are stored per user and category. Missing channel preferences defaul
 
 DND can be configured with `PUT /v1/preferences/dnd` and read with `GET /v1/preferences/dnd?userId=...`. Its `enabled`, `startTime`, `endTime`, and IANA `timezone` settings support windows crossing midnight. DND never deletes inbox notifications. While active, immediate email is suppressed and recorded; this phase does not schedule a later send. The worker checks preferences and DND again immediately before sending, so settings changed after enqueueing are respected.
 
-Digest configuration uses `PUT /v1/preferences/digest` and `GET /v1/preferences/digest?userId=...`; it stores enabled, DAILY/WEEKLY frequency, EMAIL channel, preferred local time, and timezone. Digest generation, scheduling, and sending are not implemented yet.
+Digest configuration uses `PUT /v1/preferences/digest` and `GET /v1/preferences/digest?userId=...`; it stores enabled, DAILY/WEEKLY frequency, EMAIL channel, preferred local time, and timezone. The worker executes enabled digest schedules as described above.
 
-Delivery decision flow: Notification ? preference check ? DND check ? Delivery/BullMQ when allowed ? worker rechecks ? email. PostgreSQL remains authoritative; `SUPPRESSED` is a terminal observable result for this phase.
+Delivery decision flow: Notification → preferences → quiet hours → queue → worker recheck → provider. PostgreSQL remains authoritative; `SUPPRESSED` is a terminal observable result for this phase.

@@ -6,7 +6,7 @@ export const preferenceBody = z
   .object({
     userId: z.string().uuid(),
     category: z.string().trim().min(1).max(100),
-    channel: z.enum(['IN_APP', 'EMAIL']),
+    channel: z.enum(['IN_APP', 'EMAIL', 'WEB_PUSH', 'MOBILE_PUSH']),
     enabled: z.boolean(),
   })
   .strict();

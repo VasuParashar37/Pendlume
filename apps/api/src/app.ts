@@ -1,3 +1,7 @@
+import { consoleRoutes } from './routes/console.js';
+import { ZodError } from 'zod';
+import rateLimit from '@fastify/rate-limit';
+import { accounts } from './routes/accounts.js';
 import Fastify, { type FastifyError } from 'fastify';
 import { createRealtimeService } from './realtime/pubsub.js';
 import {
@@ -49,6 +53,14 @@ export function buildApp(
   });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (error instanceof ZodError)
+      return reply
+        .code(400)
+        .send({ error: error.issues[0]?.message || 'Invalid input' });
+    if (error.code === 'P2002')
+      return reply.code(409).send({ error: 'That record already exists' });
+    if (error.code === 'P2025')
+      return reply.code(404).send({ error: 'Record not found' });
     const statusCode = error.statusCode ?? 500;
     if (statusCode >= 500) {
       request.log.error(error);
@@ -57,8 +69,11 @@ export function buildApp(
     return reply.code(statusCode).send({ error: error.message });
   });
 
+  app.register(rateLimit, { global: false });
   app.register(fastifySensible);
   app.register(authPlugin, { prisma });
+  app.register(accounts(prisma));
+  app.register(consoleRoutes(prisma));
   app.register(adminRoutes(prisma));
   app.register(authRoutes(prisma));
   app.register(userRoutes(prisma));

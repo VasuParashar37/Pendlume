@@ -20,7 +20,7 @@
   position: absolute;
   top: -6px;
   right: -7px;
-  background: #dc3554;
+  background: var(--pendlume-badge, #dc3554);
   color: white;
   border: 2px solid white;
   border-radius: 999px;
@@ -38,7 +38,7 @@
   overflow: auto;
   background: #fff;
   border: 1px solid #e1e7f0;
-  border-radius: 18px;
+  border-radius: var(--pendlume-radius, 18px);
   box-shadow: 0 20px 55px #15254b26;
 }
 .pendlume-panel header {
@@ -62,7 +62,7 @@
   border-bottom: 1px solid #edf1f6;
 }
 .pendlume-list li.pendlume-unread {
-  background: #f4f8ff;
+  background: var(--pendlume-unread, #f4f8ff);
 }
 .pendlume-item {
   display: flex;
@@ -78,7 +78,7 @@
 .pendlume-dot {
   width: 8px;
   height: 8px;
-  background: #3974e8;
+  background: var(--pendlume-accent, #3974e8);
   border-radius: 50%;
   flex: none;
   margin-top: 6px;
@@ -135,4 +135,12 @@
 }
 .pendlume-error {
   color: #b32545;
+}
+
+.pendlume-panel[data-align='left'] {
+  left: 0;
+  right: auto;
+}
+.pendlume-item-body {
+  overflow-wrap: anywhere;
 }

@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 
-export type PreferenceChannel = 'IN_APP' | 'EMAIL';
+export type PreferenceChannel = 'IN_APP' | 'EMAIL' | 'MOBILE_PUSH' | 'WEB_PUSH';
 
 export async function shouldDeliverChannel(
   prisma: PrismaClient,
